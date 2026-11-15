@@ -1,6 +1,6 @@
 // External scanner for the Gossamer tokens a regular expression cannot lex:
 // nesting block comments, triple-quoted strings, and raw strings, plus the
-// newline that stands in for a list comma. The literals mirror the
+// newline that stands in for a list comma and the one that ends a statement. The literals mirror the
 // corresponding loops in the compiler's gossamer-lex crate, and each accepts
 // an unterminated literal to EOF, matching the compiler's recovery.
 
@@ -15,6 +15,7 @@ enum TokenType {
   LINE_SEPARATOR,
   RAW_STRING_LITERAL,
   RAW_BYTE_STRING_LITERAL,
+  STATEMENT_BREAK,
 };
 
 // A block comment that opens a line hides that line's break from the scan
@@ -181,9 +182,12 @@ static bool element_follows(TSLexer *lexer) {
     case '!':
       lexer->advance(lexer, true);
       return lexer->lookahead != '=';
+    // `|>` continues a pipeline; any other `|` opens a closure.
+    case '|':
+      lexer->advance(lexer, true);
+      return lexer->lookahead != '>';
     case '+':
     case '?':
-    case '|':
     case '=':
     case '<':
     case '>':
@@ -207,6 +211,32 @@ static bool element_follows(TSLexer *lexer) {
   }
 }
 
+// A line opening with `&`, `*`, `-`, `|`, or `||` begins a new statement:
+// a reference, a dereference, a negation, a closure. `&&`, `*%`, `-%`, `->`,
+// `|>`, and the compound assignments continue the line above. The first
+// character is read and the second peeked.
+static bool statement_follows(TSLexer *lexer) {
+  int32_t first = lexer->lookahead;
+  if (first != '&' && first != '*' && first != '-' && first != '|') {
+    return false;
+  }
+  lexer->advance(lexer, true);
+  int32_t second = lexer->lookahead;
+  if (second == '=') {
+    return false;
+  }
+  switch (first) {
+    case '&':
+      return second != '&';
+    case '*':
+      return second != '%';
+    case '-':
+      return second != '%' && second != '>';
+    default:
+      return second != '>';
+  }
+}
+
 bool tree_sitter_gossamer_external_scanner_scan(void *payload, TSLexer *lexer,
                                                 const bool *valid_symbols) {
   Scanner *scanner = payload;
@@ -225,6 +255,14 @@ bool tree_sitter_gossamer_external_scanner_scan(void *payload, TSLexer *lexer,
   // Fixing the end here keeps the characters the peek below reads out of the
   // token.
   bool separator_valid = valid_symbols[LINE_SEPARATOR] && line_break;
+  if (!separator_valid && valid_symbols[STATEMENT_BREAK] && line_break) {
+    lexer->mark_end(lexer);
+    if (statement_follows(lexer)) {
+      lexer->result_symbol = STATEMENT_BREAK;
+      return true;
+    }
+    return false;
+  }
   if (separator_valid) {
     lexer->mark_end(lexer);
     int32_t first = lexer->lookahead;
@@ -239,6 +277,12 @@ bool tree_sitter_gossamer_external_scanner_scan(void *payload, TSLexer *lexer,
     }
   }
   if (valid_symbols[MULTILINE_STRING_LITERAL] && lexer->lookahead == '"') {
+    return scan_multiline_string(lexer);
+  }
+  // `f"""..."""` interpolates; its holes are not parsed, so it reads as one
+  // string.
+  if (valid_symbols[MULTILINE_STRING_LITERAL] && lexer->lookahead == 'f') {
+    lexer->advance(lexer, false);
     return scan_multiline_string(lexer);
   }
   if (valid_symbols[RAW_STRING_LITERAL] && lexer->lookahead == 'r') {

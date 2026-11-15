@@ -17,6 +17,7 @@
 (byte_string_literal) @string
 (byte_literal) @character
 (char_literal) @character
+(interpolated_string_literal) @string
 (label) @label
 
 ((identifier) @constant.builtin
@@ -69,3 +70,7 @@
 (cohort_header name: (identifier) @parameter)
 (map_entry key: (identifier) @field)
 (associated_type_binding name: (type_identifier) @type)
+
+(escape_sequence) @string.escape
+(format_specifier) @string.special
+(interpolation "{" @punctuation.special "}" @punctuation.special)

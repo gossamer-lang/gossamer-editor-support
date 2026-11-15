@@ -51,16 +51,18 @@ module.exports = grammar({
   ],
 
   // Block comments nest (`/* a /* b */ c */` is one comment), a
-  // triple-quoted body runs across lines to the first `"""` an escape has
-  // not consumed, and a raw string closes only at a quote followed by as many
-  // `#` as opened it. None is expressible as a single regex token, so
-  // src/scanner.c lexes them.
+  // triple-quoted body (`"""` or `f"""`) runs across lines to the first `"""`
+  // an escape has not consumed, and a raw string closes only at a quote
+  // followed by as many `#` as opened it. None is expressible as a single
+  // regex token, so src/scanner.c lexes them. It also emits the zero-width
+  // breaks that end a statement or a list element at a line break.
   externals: $ => [
     $.block_comment,
     $.multiline_string_literal,
     $._line_separator,
     $.raw_string_literal,
     $.raw_byte_string_literal,
+    $._statement_break,
   ],
 
   word: $ => $.identifier,
@@ -80,7 +82,12 @@ module.exports = grammar({
     [$.tuple_field_declaration, $.tuple_type],
     [$._expression, $._index_receiver],
     [$.attribute, $.call_expression],
+    [$.attribute, $._expression],
     [$._visibility],
+    [$._pattern, $._range_bound],
+    [$._expression, $._range_bound],
+    [$.literal, $.negative_literal],
+    [$._pattern, $._range_bound, $._expression],
   ],
 
   rules: {
@@ -91,7 +98,7 @@ module.exports = grammar({
     // `#[f(x)]` Vec literal at the end of a block from reading as one.
     _item: $ => choice(
       $._bare_item,
-      seq(repeat1($.attribute_item), $._bare_item),
+      prec.dynamic(1, seq(repeat1($.attribute_item), $._bare_item)),
       alias($._inner_attribute_item, $.attribute_item),
     ),
 
@@ -111,20 +118,23 @@ module.exports = grammar({
 
     line_comment: _ => token(seq("//", /[^\n]*/)),
 
-    // An attribute names a path, optionally with arguments. `#[f(x)]` is
-    // also a one-element Vec literal, so both readings stay open until the
-    // input settles it, and the attribute wins a tie.
+    // An attribute names a path, optionally with arguments. `#[f(x)]` and
+    // `#[name]` are also one-element Vec literals, so both readings stay open
+    // until the input settles it, and the attribute wins a tie.
     attribute_item: $ => seq("#[", $.attribute, "]"),
 
     _inner_attribute_item: $ => seq("#![", $.attribute, "]"),
 
-    attribute: $ => prec(PREC.postfix, prec.dynamic(1, seq(
-      $._path,
-      optional(choice(
-        seq("(", commaSep($, choice($.named_argument, $._expression)), ")"),
-        seq("=", $._expression),
-      )),
-    ))),
+    attribute: $ => choice(
+      prec(PREC.postfix, prec.dynamic(1, seq(
+        $._path,
+        choice(
+          seq("(", commaSep($, choice($.named_argument, $._expression)), ")"),
+          seq("=", $._expression),
+        ),
+      ))),
+      prec.dynamic(1, $._path),
+    ),
 
     // `pub(package)` is the one restricted form the language has.
     _visibility: $ => seq("pub", optional(seq("(", "package", ")"))),
@@ -173,14 +183,15 @@ module.exports = grammar({
       choice(";", $.declaration_block),
     ),
 
-    // `newtype` is the opaque form: a distinct type over the same representation.
+    // `newtype` is the opaque form: a distinct type over the same
+    // representation. Inside an `extern` block `type Handle` with no `=`
+    // declares an opaque foreign type.
     type_item: $ => prec.right(seq(
       optional($._visibility),
       choice("type", "newtype"),
       field("name", choice($.type_identifier, $.identifier)),
       optional($.type_parameters),
-      "=",
-      $._type,
+      optional(seq("=", $._type)),
       optional(";"),
     )),
 
@@ -209,15 +220,15 @@ module.exports = grammar({
       field("name", $.identifier),
       ":",
       field("type", $._type),
-      "=",
-      field("value", $._expression),
+      // A foreign global in an `extern` block has no initializer.
+      optional(seq("=", field("value", $._expression))),
       optional(";"),
     )),
 
     struct_item: $ => prec.right(seq(
       optional($._visibility),
       "struct",
-      field("name", $.type_identifier),
+      field("name", $._type_name),
       optional($.type_parameters),
       optional(seq("where", commaSep1($, $.where_clause))),
       choice(
@@ -235,7 +246,7 @@ module.exports = grammar({
       optional($._visibility),
       optional("packed"),
       "enum",
-      field("name", $.type_identifier),
+      field("name", $._type_name),
       optional($.type_parameters),
       optional(seq(":", field("representation", choice($.primitive_type, $.identifier)))),
       optional(seq("where", commaSep1($, $.where_clause))),
@@ -246,7 +257,7 @@ module.exports = grammar({
 
     enum_variant: $ => seq(
       repeat($.attribute_item),
-      field("name", $.type_identifier),
+      field("name", $._type_name),
       optional(choice(
         seq("(", commaSep($, $.tuple_field_declaration), ")"),
         seq("{", commaSep($, $.field_declaration), "}"),
@@ -271,7 +282,7 @@ module.exports = grammar({
     trait_item: $ => seq(
       optional($._visibility),
       "trait",
-      field("name", $.type_identifier),
+      field("name", $._type_name),
       optional($.type_parameters),
       optional(seq(":", $._type, repeat(seq("+", $._type)))),
       optional(seq("where", commaSep1($, $.where_clause))),
@@ -293,7 +304,9 @@ module.exports = grammar({
       "}",
     ),
 
-    associated_type_item: $ => seq(
+    // An associated type may also read as a bodiless `type_item`; inside a
+    // trait or impl it is the associated one.
+    associated_type_item: $ => prec.dynamic(1, seq(
       repeat($.attribute_item),
       optional($._visibility),
       "type",
@@ -301,7 +314,7 @@ module.exports = grammar({
       optional(seq(":", $._type, repeat(seq("+", $._type)))),
       optional(seq("=", $._type)),
       optional(";"),
-    ),
+    )),
 
     associated_const_item: $ => seq(
       repeat($.attribute_item),
@@ -374,10 +387,14 @@ module.exports = grammar({
       $.let_declaration,
       $.arena_block,
       $._item,
-      prec.right(seq($._expression, optional(";"))),
-      prec.right(seq($.destructuring_assignment, optional(";"))),
+      prec.right(seq($._expression, optional($._statement_end))),
+      prec.right(seq($.destructuring_assignment, optional($._statement_end))),
       ";",
     ),
+
+    // A line that opens with `&`, `*`, `-`, `|`, or `||` begins a new
+    // statement rather than continuing the expression above it.
+    _statement_end: $ => choice(";", $._statement_break),
 
     // `arena` is contextual: statement-position `arena { ... }` frees
     // allocations made inside the block when it exits.
@@ -406,7 +423,7 @@ module.exports = grammar({
       optional(seq(":", field("type", $._type))),
       optional(seq("=", field("value", choice($._expression, $.expression_list)))),
       optional(seq("else", field("alternative", $.block))),
-      optional(";"),
+      optional($._statement_end),
     )),
 
     pattern_list: $ => seq(
@@ -462,10 +479,15 @@ module.exports = grammar({
     reference_pattern: $ => prec(1, seq("&", optional("mut"), $._pattern)),
 
     range_pattern: $ => prec.right(1, choice(
-      seq($.literal, choice("..", "..="), $.literal),
-      seq($.literal, ".."),
-      seq(choice("..", "..="), optional("-"), $.literal),
+      seq($._range_bound, choice("..", "..="), $._range_bound),
+      seq($._range_bound, ".."),
+      seq(choice("..", "..="), $._range_bound),
     )),
+
+    // A bound is a literal, a negative one, or a constant (`i64::MIN..=-1`).
+    _range_bound: $ => choice($.literal, $.negative_literal, $._path),
+
+    negative_literal: $ => seq("-", choice($.integer_literal, $.float_literal)),
 
     or_pattern: $ => prec.left(seq($._pattern, "|", $._pattern)),
 
@@ -487,6 +509,10 @@ module.exports = grammar({
     primitive_type: _ => choice(...primitive_types),
 
     type_identifier: _ => /[\p{Lu}][\p{XID_Continue}]*/,
+
+    // A declared type or variant may take any identifier (`struct shapes_point`
+    // from a C header, `enum Color { red, green }`).
+    _type_name: $ => choice($.type_identifier, alias($.identifier, $.type_identifier)),
 
     generic_type: $ => prec(1, seq(
       choice($.type_identifier, $._path),
@@ -530,6 +556,7 @@ module.exports = grammar({
 
     _expression: $ => choice(
       $.literal,
+      $.interpolated_string_literal,
       $._path,
       $.unary_expression,
       $.binary_expression,
@@ -618,6 +645,33 @@ module.exports = grammar({
 
     _string_content: _ => /[^"\\]+/,
 
+    // `f"total: {n}"` interpolates; `{expr:spec}` formats, `{{` and `}}`
+    // write braces. The text between holes outranks a comment, so
+    // `f"//{x}"` stays a string.
+    interpolated_string_literal: $ => seq(
+      'f"',
+      repeat(choice(
+        alias(token.immediate(prec(1, /[^"\\{}]+/)), $.string_content),
+        alias(token.immediate(seq(
+          "\\",
+          choice(/[nrt0\\"']/, /x[0-9a-fA-F]{2}/, /u\{[0-9a-fA-F]+\}/),
+        )), $.escape_sequence),
+        alias(token.immediate("{{"), $.escape_sequence),
+        alias(token.immediate("}}"), $.escape_sequence),
+        $.interpolation,
+      )),
+      token.immediate('"'),
+    ),
+
+    interpolation: $ => seq(
+      token.immediate("{"),
+      $._expression,
+      optional($.format_specifier),
+      "}",
+    ),
+
+    format_specifier: _ => seq(":", token.immediate(/[^}"]+/)),
+
     escape_sequence: _ => token(seq(
       "\\",
       choice(/[nrt0\\"']/, /x[0-9a-fA-F]{2}/, /u\{[0-9a-fA-F]+\}/),
@@ -667,7 +721,7 @@ module.exports = grammar({
       const table = [
         [PREC.multiplicative, choice("*", "/", "%", "*%")],
         [PREC.additive, choice("+", "-", "+%", "-%")],
-        [PREC.shift, choice("<<", ">>")],
+        [PREC.shift, choice("<<", ">>", "<<%", ">>%")],
         [PREC.bitand, "&"],
         [PREC.bitxor, "^"],
         [PREC.bitor, "|"],
@@ -699,6 +753,7 @@ module.exports = grammar({
 
     _assignment_operator: _ => choice(
       "=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "+%=", "-%=", "*%=",
+      "<<%=", ">>%=",
     ),
 
     range_expression: $ => prec.left(PREC.range, choice(
@@ -722,6 +777,7 @@ module.exports = grammar({
         $.generic_function,
         $.index_expression,
         $.parenthesized_expression,
+        $.call_expression,
       )),
       field("arguments", seq(
         "(",
@@ -857,6 +913,7 @@ module.exports = grammar({
 
     _condition_operand: $ => prec(2, choice(
       $.literal,
+      $.interpolated_string_literal,
       $._path,
       $.call_expression,
       $.generic_function,

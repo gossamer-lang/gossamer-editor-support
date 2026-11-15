@@ -58,6 +58,12 @@ contexts:
         - include: identifiers
 
   strings:
+    - match: '\bf"""'
+      push:
+        - meta_scope: string.quoted.triple.interpolated.gossamer
+        - match: '"""'
+          pop: true
+        - include: interpolated_string_body
     - match: '"""'
       push:
         - meta_scope: string.quoted.triple.gossamer
@@ -70,6 +76,12 @@ contexts:
         - meta_scope: string.quoted.double.raw.gossamer
         - match: '"\1'
           pop: true
+    - match: '\bf"'
+      push:
+        - meta_scope: string.quoted.double.interpolated.gossamer
+        - match: '"'
+          pop: true
+        - include: interpolated_string_body
     - match: 'b?"'
       push:
         - meta_scope: string.quoted.double.gossamer
@@ -77,6 +89,25 @@ contexts:
           pop: true
         - match: '\\(?:[nrt0\\"'']|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\})'
           scope: constant.character.escape.gossamer
+
+  # `f"{n:>8} {{x}}"`: a hole holds an expression and an optional format
+  # spec after a single `:`; `{{` and `}}` write braces.
+  interpolated_string_body:
+    - match: '\\(?:[nrt0\\"'']|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\})'
+      scope: constant.character.escape.gossamer
+    - match: '\{\{|\}\}'
+      scope: constant.character.escape.gossamer
+    - match: '\{'
+      scope: punctuation.section.interpolation.begin.gossamer
+      push:
+        - clear_scopes: 1
+        - meta_scope: meta.interpolation.gossamer
+        - match: '\}'
+          scope: punctuation.section.interpolation.end.gossamer
+          pop: true
+        - match: '(?<!:):(?!:)[^}"{]*(?=\})'
+          scope: constant.other.format-spec.gossamer
+        - include: main
 
   chars:
     - match: 'b?''(?:\\(?:[nrt0\\"'']|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\})|.)'''
@@ -133,7 +164,7 @@ contexts:
   operators:
     - match: '\|>'
       scope: keyword.operator.pipe.gossamer
-    - match: '(\+%=|-%=|\*%=|\+%|-%|\*%|==|!=|<=|>=|&&|\|\||<<=|>>=|<<|>>|\+=|-=|\*=|/=|%=|&=|\|=|\^=|->|=>|\.\.\.|\.\.=|\.\.|::)'
+    - match: '(<<%=|>>%=|<<%|>>%|\+%=|-%=|\*%=|\+%|-%|\*%|==|!=|<=|>=|&&|\|\||<<=|>>=|<<|>>|\+=|-=|\*=|/=|%=|&=|\|=|\^=|->|=>|\.\.\.|\.\.=|\.\.|::)'
       scope: keyword.operator.gossamer
     - match: '[+\-*/%<>!~|&^?.=@#]'
       scope: keyword.operator.gossamer

@@ -60,6 +60,15 @@ syntax region gossamerString start=+b\?"+ skip=+\\\\\|\\"+ end=+"+ contains=goss
 " shared quote column. The body starts on the line after the opening """
 " (only whitespace may follow it) and runs to the closing """.
 syntax region gossamerMultilineString start=+"""\s*$+ skip=+\\\\\|\\"+ end=+"""+ contains=gossamerEscape
+" `f"{n:>8} {{x}}"` interpolates: a hole holds an expression and an optional
+" format spec after a single `:`, and `{{` / `}}` write braces.
+syntax region gossamerFString start=+\<f"+ skip=+\\\\\|\\"+ end=+"+ contains=gossamerEscape,gossamerBraceEscape,gossamerInterpolation
+syntax region gossamerFMultilineString start=+\<f"""\s*$+ skip=+\\\\\|\\"+ end=+"""+ contains=gossamerEscape,gossamerBraceEscape,gossamerInterpolation
+syntax cluster gossamerHole contains=gossamerFormatSpec,gossamerString,gossamerFString,gossamerChar,gossamerNumber,gossamerOperator,gossamerFunction,gossamerBuiltin,gossamerKeyword,gossamerControl,gossamerBoolean,gossamerConstant,gossamerType,gossamerTypeUser
+syntax region gossamerInterpolation matchgroup=gossamerInterpolationDelimiter start="{" end="}" contained contains=@gossamerHole
+syntax match gossamerFormatSpec display contained ":\@<!:\(:\)\@![^}"{]*\ze}"
+" Defined after the hole so `{{` escapes rather than opening one.
+syntax match gossamerBraceEscape display contained "{{\|}}"
 " Long multi-line strings outrun the default backwards resync window.
 syntax sync minlines=200
 syntax match gossamerEscape display contained "\\\(x\x\{2}\|u{\x\+}\|.\)"
@@ -74,6 +83,8 @@ syntax keyword gossamerTodo TODO FIXME XXX NOTE contained
 
 syntax match gossamerOperator "|>"
 syntax match gossamerOperator "\.\.\."
+syntax match gossamerOperator "<<%=\="
+syntax match gossamerOperator ">>%=\="
 syntax match gossamerOperator "<<="
 syntax match gossamerOperator ">>="
 syntax match gossamerOperator "\.\.="
@@ -104,6 +115,11 @@ highlight default link gossamerNumber Number
 highlight default link gossamerString String
 highlight default link gossamerMultilineString String
 highlight default link gossamerEscape SpecialChar
+highlight default link gossamerFString String
+highlight default link gossamerFMultilineString String
+highlight default link gossamerBraceEscape SpecialChar
+highlight default link gossamerInterpolationDelimiter Delimiter
+highlight default link gossamerFormatSpec Special
 highlight default link gossamerChar Character
 highlight default link gossamerComment Comment
 highlight default link gossamerBlockComment Comment

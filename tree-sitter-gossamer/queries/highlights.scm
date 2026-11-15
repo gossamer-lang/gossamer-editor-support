@@ -16,6 +16,7 @@
 (byte_string_literal) @string
 (byte_literal) @string.special
 (char_literal) @string
+(interpolated_string_literal) @string
 (label) @label
 
 ; Catch-all identifiers (specific cases override these below)
@@ -43,7 +44,7 @@
 ((identifier) @function.builtin
   (#match? @function.builtin "^(assert|assert_eq|spawn|channel|println|print|eprintln|eprint|format|panic|matches|todo|unimplemented|unreachable|dbg|codegen)$"))
 
-; Built-in macros (`println!`, `matches!`, `regex!`, ...)
+; The `name!(..)` spelling the compiler rewrites to a call (GP0049)
 (macro_invocation macro: (identifier) @function.macro)
 (spread_argument) @operator
 
@@ -80,6 +81,8 @@
   "||"
   "<<"
   ">>"
+  "<<%"
+  ">>%"
   "->"
   "=>"
   "+="
@@ -95,6 +98,8 @@
   "+%="
   "-%="
   "*%="
+  "<<%="
+  ">>%="
   ".."
   "..="
   "::"
@@ -175,3 +180,8 @@
 
 ; Associated-type equality constraint: `T: Iterator<Item = i64>`
 (associated_type_binding name: (type_identifier) @type)
+
+; Interpolated strings: `f"{n:>8} {{x}}"`
+(escape_sequence) @constant.character.escape
+(format_specifier) @string.special
+(interpolation "{" @punctuation.special "}" @punctuation.special)

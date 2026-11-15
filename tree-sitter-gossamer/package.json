@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-gossamer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tree-sitter grammar for the Gossamer programming language.",
   "license": "Apache-2.0",
   "repository": {
@@ -22,7 +22,7 @@
     "node-gyp-build": "^4.8.0"
   },
   "devDependencies": {
-    "tree-sitter-cli": "^0.22.0"
+    "tree-sitter-cli": "^0.26.0"
   },
   "tree-sitter": [
     {

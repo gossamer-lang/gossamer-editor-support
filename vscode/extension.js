@@ -1,8 +1,8 @@
 // Minimal LSP client wiring for the Gossamer language server.
 //
-// Activation only triggers on `.gos` buffers. If `gossamer-lsp` is not
-// on PATH the start attempt fails silently and the TextMate grammar
-// continues to provide syntax highlighting.
+// Activation only triggers on `.gos` buffers. If `gos` is not on PATH
+// the start attempt fails silently and the TextMate grammar continues to
+// provide syntax highlighting. The server registers its own file watchers.
 
 const path = require("path");
 
@@ -29,9 +29,6 @@ async function activate(context) {
 
   const clientOptions = {
     documentSelector: [{ scheme: "file", language: "gossamer" }],
-    synchronize: {
-      configurationSection: "gossamer",
-    },
   };
 
   client = new lc.LanguageClient(

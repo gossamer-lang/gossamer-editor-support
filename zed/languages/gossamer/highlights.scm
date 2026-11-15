@@ -14,6 +14,7 @@
 (byte_string_literal) @string
 (byte_literal) @string.special
 (char_literal) @string.special
+(interpolated_string_literal) @string
 (label) @label
 
 ((identifier) @constant
@@ -41,9 +42,10 @@
   "|" "^" "!"
   "<" ">" "=" "==" "!=" "<=" ">="
   "&&" "||"
-  "<<" ">>"
+  "<<" ">>" "<<%" ">>%"
   "->" "=>"
   "+=" "-=" "*=" "/=" "%=" "&=" "|=" "^=" "<<=" ">>=" "+%=" "-%=" "*%="
+  "<<%=" ">>%="
   ".." "..="
   "::" "::<"
   "@" "?" "|>"
@@ -79,3 +81,7 @@
 (cohort_header name: (identifier) @variable.parameter)
 (map_entry key: (identifier) @property)
 (associated_type_binding name: (type_identifier) @type)
+
+(escape_sequence) @string.escape
+(format_specifier) @string.special
+(interpolation "{" @punctuation.special "}" @punctuation.special)

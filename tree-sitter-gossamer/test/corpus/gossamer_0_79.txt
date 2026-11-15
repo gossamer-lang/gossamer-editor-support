@@ -1,0 +1,337 @@
+================================================================================
+interpolated strings
+================================================================================
+
+fn main() {
+    let n = 3
+    println(f"total: {n} items, {xs.len():>8} wide, {{braces}}")
+    println(f"{m["k"]:?} at //{n}\n")
+    let t = f"""
+        hi {n}
+        """
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (let_declaration
+        (identifier)
+        (literal
+          (integer_literal)))
+      (call_expression
+        (identifier)
+        (interpolated_string_literal
+          (string_content)
+          (interpolation
+            (identifier))
+          (string_content)
+          (interpolation
+            (method_call_expression
+              (identifier)
+              (identifier))
+            (format_specifier))
+          (string_content)
+          (escape_sequence)
+          (string_content)
+          (escape_sequence)))
+      (call_expression
+        (identifier)
+        (interpolated_string_literal
+          (interpolation
+            (index_expression
+              (identifier)
+              (literal
+                (string_literal)))
+            (format_specifier))
+          (string_content)
+          (interpolation
+            (identifier))
+          (escape_sequence)))
+      (let_declaration
+        (identifier)
+        (literal
+          (multiline_string_literal))))))
+
+================================================================================
+masking shifts and their assignments
+================================================================================
+
+fn main() {
+    let mut x = 1 <<% 65
+    x >>%= 3
+    x <<%= 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (let_declaration
+        (mut_pattern
+          (identifier))
+        (binary_expression
+          (literal
+            (integer_literal))
+          (literal
+            (integer_literal))))
+      (assignment_expression
+        (identifier)
+        (literal
+          (integer_literal)))
+      (assignment_expression
+        (identifier)
+        (literal
+          (integer_literal))))))
+
+================================================================================
+calling a call's result
+================================================================================
+
+fn main() {
+    println(offset(5)(1))
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (call_expression
+        (identifier)
+        (call_expression
+          (call_expression
+            (identifier)
+            (literal
+              (integer_literal)))
+          (literal
+            (integer_literal)))))))
+
+================================================================================
+range pattern bounds
+================================================================================
+
+fn sign(n: i64) -> String {
+    match n {
+        i64::MIN..=-1 => "neg",
+        0 => "zero",
+        1..=LIMIT => "pos",
+        _ => "big",
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (primitive_type)))
+    (type_identifier)
+    (block
+      (match_expression
+        (identifier)
+        (match_arm
+          (range_pattern
+            (identifier)
+            (type_identifier)
+            (negative_literal
+              (integer_literal)))
+          (literal
+            (string_literal)))
+        (match_arm
+          (literal
+            (integer_literal))
+          (literal
+            (string_literal)))
+        (match_arm
+          (range_pattern
+            (literal
+              (integer_literal))
+            (type_identifier))
+          (literal
+            (string_literal)))
+        (match_arm
+          (literal
+            (string_literal)))))))
+
+================================================================================
+declared names that are not capitalised
+================================================================================
+
+pub struct shapes_point {
+    pub x: i32
+}
+
+enum Color { red, green }
+
+unsafe extern "C" {
+    pub type shapes_registry
+    pub static shapes_created: ffi::c_int
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_item
+    (type_identifier)
+    (field_declaration
+      (identifier)
+      (primitive_type)))
+  (enum_item
+    (type_identifier)
+    (enum_variant
+      (type_identifier))
+    (enum_variant
+      (type_identifier)))
+  (extern_item
+    (string_literal)
+    (block
+      (type_item
+        (identifier))
+      (static_item
+        (identifier)
+        (identifier)
+        (identifier)))))
+
+================================================================================
+single-name vec literal at a block tail
+================================================================================
+
+fn wrap(cfg: Config) -> Vec<Config> { #[cfg] }
+
+#[test]
+fn t() {}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (type_identifier)))
+    (generic_type
+      (type_identifier)
+      (type_identifier))
+    (block
+      (vec_literal
+        (identifier))))
+  (attribute_item
+    (attribute
+      (identifier)))
+  (function_item
+    (identifier)
+    (parameters)
+    (block)))
+
+================================================================================
+a line opening with a closure or a negation starts a statement
+================================================================================
+
+fn member(words: Vec<String>) -> Fn(String) -> bool {
+    let mut seen = Set::new()
+    for w in words { seen.insert(w) }
+    |w: String| seen.contains(w)
+}
+
+fn neg(a: i64) -> i64 {
+    let b = a
+    -b
+}
+
+fn keep(a: bool, b: bool) -> i64 {
+    let c = a &&
+        b
+    let n = 3
+        |> double
+    0
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_identifier))))
+    (function_type
+      (type_identifier)
+      (type_identifier)
+      (primitive_type))
+    (block
+      (let_declaration
+        (mut_pattern
+          (identifier))
+        (call_expression
+          (type_identifier)
+          (identifier)))
+      (for_expression
+        (identifier)
+        (identifier)
+        (block
+          (method_call_expression
+            (identifier)
+            (identifier)
+            (identifier))))
+      (closure_expression
+        (closure_parameters
+          (closure_parameter
+            (identifier)
+            (type_identifier)))
+        (method_call_expression
+          (identifier)
+          (identifier)
+          (identifier)))))
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (primitive_type)))
+    (primitive_type)
+    (block
+      (let_declaration
+        (identifier)
+        (identifier))
+      (unary_expression
+        (identifier))))
+  (function_item
+    (identifier)
+    (parameters
+      (parameter
+        (identifier)
+        (primitive_type))
+      (parameter
+        (identifier)
+        (primitive_type)))
+    (primitive_type)
+    (block
+      (let_declaration
+        (identifier)
+        (binary_expression
+          (identifier)
+          (identifier)))
+      (let_declaration
+        (identifier)
+        (pipe_expression
+          (literal
+            (integer_literal))
+          (identifier)))
+      (literal
+        (integer_literal)))))

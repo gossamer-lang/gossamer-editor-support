@@ -18,7 +18,7 @@ editor supports it) tree-sitter queries.
 | **Sublime Text**           | `sublime/`                 | `.sublime-syntax`     |
 | **Zed**                    | `zed/`                     | extension + grammar   |
 
-All integrations track the Gossamer 0.61.0 surface and cover at
+All integrations track the Gossamer 0.79.1 surface and cover at
 minimum:
 
 - `.gos` file detection
@@ -32,8 +32,11 @@ minimum:
 - Numeric literals (decimal, hex, binary, octal) with type suffixes
 - String, byte-string, raw-string, raw-byte-string, char, and byte
   literals, and the triple-quoted `""" ... """` form
-- The forward-pipe operator `|>` and the wrapping operators `+%`, `-%`,
-  `*%` with their compound assignments
+- Interpolated strings, `f"..."` and `f"""..."""`, with their `{expr}`
+  holes, `{expr:spec}` format specs, and `{{` / `}}` brace escapes
+- The forward-pipe operator `|>`, the wrapping operators `+%`, `-%`,
+  `*%`, and the masking shifts `<<%`, `>>%`, with their compound
+  assignments
 - Labels, open ranges, range patterns, and slice patterns
 - Collection literals: `#[..]` (Vec), `#{..}` (Set), `{k: v}` (Map),
   and `[..]` (fixed array)

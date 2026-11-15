@@ -56,6 +56,20 @@
 (defconst gossamer-constants
   '("true" "false" "None" "Some" "Ok" "Err"))
 
+(defun gossamer--interpolation-matcher (limit)
+  "Find the next `{..}' hole of an `f\"..\"' string before LIMIT.
+A `{{' or `}}' writes a brace and opens no hole."
+  (let (found)
+    (while (and (not found)
+                (re-search-forward "{[^{}\"\n]*}" limit t))
+      (let* ((start (match-beginning 0))
+             (state (save-excursion (syntax-ppss start))))
+        (when (and (nth 3 state)
+                   (eq (char-before (nth 8 state)) ?f)
+                   (not (eq (char-before start) ?{)))
+          (setq found t))))
+    found))
+
 (defconst gossamer-font-lock-keywords
   `(;; The block words are contextual: keywords only where their construct
     ;; starts, ordinary names everywhere else.
@@ -79,7 +93,9 @@
     ("\\<\\([A-Z][a-zA-Z0-9_]*\\)\\>" 1 font-lock-type-face)
     ("^\\s-*#!?\\[[A-Za-z_][^]]*\\]" . font-lock-preprocessor-face)
     ("#" . font-lock-builtin-face)
-    ("\\<[a-zA-Z_][a-zA-Z0-9_]*!" . font-lock-preprocessor-face)))
+    ("\\<[a-zA-Z_][a-zA-Z0-9_]*!" . font-lock-preprocessor-face)
+    ;; The holes of an interpolated string read as code, not text.
+    (gossamer--interpolation-matcher 0 font-lock-variable-name-face t)))
 
 (defun gossamer-syntax-propertize (start end)
   "Mark the string literals between START and END that the syntax table cannot.

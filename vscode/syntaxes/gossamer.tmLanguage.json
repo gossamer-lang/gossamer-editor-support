@@ -65,6 +65,24 @@
     "strings": {
       "patterns": [
         {
+          "name": "string.quoted.triple.interpolated.gossamer",
+          "begin": "\\bf\"\"\"",
+          "end": "\"\"\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.gossamer",
+              "match": "\\\\([nrt0\\\\\"']|x[0-9A-Fa-f]{2}|u\\{[0-9A-Fa-f]+\\})"
+            },
+            {
+              "name": "constant.character.escape.gossamer",
+              "match": "\\{\\{|\\}\\}"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
           "name": "string.quoted.triple.gossamer",
           "begin": "\"\"\"",
           "end": "\"\"\"",
@@ -80,6 +98,24 @@
           "begin": "b?r(#*)\"",
           "end": "\"\\1",
           "patterns": []
+        },
+        {
+          "name": "string.quoted.double.interpolated.gossamer",
+          "begin": "\\bf\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.gossamer",
+              "match": "\\\\([nrt0\\\\\"']|x[0-9A-Fa-f]{2}|u\\{[0-9A-Fa-f]+\\})"
+            },
+            {
+              "name": "constant.character.escape.gossamer",
+              "match": "\\{\\{|\\}\\}"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
         },
         {
           "name": "string.quoted.double.gossamer",
@@ -232,7 +268,7 @@
       "patterns": [
         {
           "name": "keyword.operator.gossamer",
-          "match": "(\\+%=|-%=|\\*%=|\\+%|-%|\\*%|==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|->|=>|\\.\\.\\.|\\.\\.=|\\.\\.|::)"
+          "match": "(<<%=|>>%=|<<%|>>%|\\+%=|-%=|\\*%=|\\+%|-%|\\*%|==|!=|<=|>=|&&|\\|\\||<<=|>>=|<<|>>|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|->|=>|\\.\\.\\.|\\.\\.=|\\.\\.|::)"
         },
         {
           "name": "keyword.operator.gossamer",
@@ -257,6 +293,30 @@
         {
           "name": "variable.other.gossamer",
           "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.interpolation.gossamer",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.begin.gossamer"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.interpolation.end.gossamer"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.other.format-spec.gossamer",
+          "match": "(?<!:):(?!:)[^}\"{]*(?=\\})"
+        },
+        {
+          "include": "$self"
         }
       ]
     }
