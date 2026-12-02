@@ -8,7 +8,7 @@ repository = "https://github.com/gossamer-lang/gossamer-editor-support"
 
 [grammars.gossamer]
 repository = "https://github.com/gossamer-lang/gossamer-editor-support"
-commit = "6ec490152983c947ccadc5adf497f0b696e6d286"
+commit = "ed5ddc7130d7b6f01fff8c0c1ce7b4375274bfe0"
 path = "tree-sitter-gossamer"
 
 [language_servers.gossamer-lsp]
