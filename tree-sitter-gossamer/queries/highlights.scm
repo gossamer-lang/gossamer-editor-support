@@ -24,6 +24,9 @@
 (type_identifier) @type
 (primitive_type) @type.builtin
 
+; A trait list or an enum's width written as a plain name: `enum Flag: u1 { .. }`
+(type_traits (identifier) @type)
+
 ; Built-in generic/container types
 ((type_identifier) @type.builtin
   (#match? @type.builtin "^(Arc|BTreeMap|BTreeSet|Box|Deque|DynValue|Fn|I64Vec|Iterator|Map|MaxHeap|MinHeap|Mutex|Never|Option|Queue|Range|Rc|Receiver|Result|RwLock|Sender|Set|Stack|String|U8Vec|Unit|Vec|Weak)$"))
@@ -117,6 +120,7 @@
 ; Keywords
 [
   "as"
+  "as%"
   "async"
   "await"
   "comptime"
@@ -142,6 +146,7 @@
   "type"
   "unsafe"
   "use"
+  "weak"
   "where"
   "yield"
 ] @keyword

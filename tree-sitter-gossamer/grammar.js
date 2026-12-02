@@ -34,7 +34,7 @@ const integer_types = [
 const float_types = ["f32", "f64"];
 
 const contextual_words = [
-  "arena", "cohort", "comptime", "default", "defer", "newtype", "packed", "select",
+  "arena", "cohort", "comptime", "default", "defer", "newtype", "packed", "select", "weak",
 ];
 
 const primitive_types = integer_types
@@ -79,7 +79,6 @@ module.exports = grammar({
     [$._path_segment, $._type],
     [$.type_item, $.associated_type_item],
     [$.const_item, $.associated_const_item],
-    [$.tuple_field_declaration, $.tuple_type],
     [$._expression, $._index_receiver],
     [$.attribute, $.call_expression],
     [$.attribute, $._expression],
@@ -147,15 +146,21 @@ module.exports = grammar({
     )),
 
     // A string names a project dependency: `use "example.com/intcode" as ic`.
-    _use_path: $ => seq(
-      choice($._path_segment, $.string_literal),
-      optional(choice(
-        seq("::", "*"),
-        seq("::", "{", commaSep($, $._use_path), "}"),
-        seq("::", $._use_path),
-        seq("as", $.identifier),
-      )),
+    // A brace group binds several paths in one declaration:
+    // `use {std::{env, fs}, util::add}`.
+    _use_path: $ => choice(
+      seq(
+        choice($._path_segment, $.string_literal),
+        optional(choice(
+          seq("::", "*"),
+          seq("::", $._use_path),
+          seq("as", $.identifier),
+        )),
+      ),
+      $._use_group,
     ),
+
+    _use_group: $ => seq("{", commaSep($, $._use_path), "}"),
 
     _path: $ => seq(
       $._path_segment_with_generics,
@@ -225,33 +230,61 @@ module.exports = grammar({
       optional(";"),
     )),
 
+    // A tuple struct's fields come before the traits it lists and its body:
+    // `struct Pair(i64, i64): Display { fn fmt(&self) -> String { .. } }`.
     struct_item: $ => prec.right(seq(
       optional($._visibility),
       "struct",
       field("name", $._type_name),
       optional($.type_parameters),
+      optional(seq("(", commaSep($, $.tuple_field_declaration), ")")),
+      optional($.type_traits),
       optional(seq("where", commaSep1($, $.where_clause))),
-      choice(
-        seq("{", commaSep($, $.field_declaration), "}"),
-        seq("(", commaSep($, $.tuple_field_declaration), ")", optional(";")),
-        ";",
-        blank(),
-      ),
-      optional(seq("where", commaSep1($, $.where_clause))),
+      optional(choice($.type_body, ";")),
     )),
+
+    // The traits a type lists after its name, which the functions in its
+    // body implement: `struct Sieve: Bench + Display { .. }`.
+    type_traits: $ => seq(":", $._type, repeat(seq("+", $._type))),
+
+    // A type's body holds its fields, then its functions, associated types,
+    // and constants: `struct S { limit: i64  fn run(&mut self) { .. } }`.
+    type_body: $ => seq(
+      "{",
+      optional(seq(
+        $.field_declaration,
+        repeat(seq(choice(",", $._line_separator), $.field_declaration)),
+        optional(choice(",", $._line_separator)),
+      )),
+      repeat($._type_body_item),
+      "}",
+    ),
+
+    _type_body_item: $ => choice($._item, $.associated_type_item, $.associated_const_item),
 
     // `packed` stores the discriminant in the fewest bits, and `: uN` names
     // its width; `u1`..`u64` are all accepted, so the width is a plain name.
+    // The traits an enum lists follow its width or take its place:
+    // `enum Level: u16 + Display { .. }`, `enum Shape: Area { .. }`.
     enum_item: $ => seq(
       optional($._visibility),
       optional("packed"),
       "enum",
       field("name", $._type_name),
       optional($.type_parameters),
-      optional(seq(":", field("representation", choice($.primitive_type, $.identifier)))),
+      optional($.type_traits),
       optional(seq("where", commaSep1($, $.where_clause))),
+      $.enum_body,
+    ),
+
+    enum_body: $ => seq(
       "{",
-      commaSep($, $.enum_variant),
+      optional(seq(
+        $.enum_variant,
+        repeat(seq(choice(",", $._line_separator), $.enum_variant)),
+        optional(choice(",", $._line_separator)),
+      )),
+      repeat($._type_body_item),
       "}",
     ),
 
@@ -271,6 +304,7 @@ module.exports = grammar({
       field("name", $._name),
       ":",
       field("type", $._type),
+      optional(seq("=", field("default", $._expression))),
     ),
 
     tuple_field_declaration: $ => seq(
@@ -300,7 +334,7 @@ module.exports = grammar({
 
     declaration_block: $ => seq(
       "{",
-      repeat(choice($._item, $.associated_type_item, $.associated_const_item)),
+      repeat($._type_body_item),
       "}",
     ),
 
@@ -807,7 +841,12 @@ module.exports = grammar({
       ),
     ),
 
-    cast_expression: $ => prec.left(PREC.cast, seq($._expression, "as", field("type", $._type))),
+    // `as%` wraps where `as` panics on a value that does not fit.
+    cast_expression: $ => prec.left(PREC.cast, seq(
+      $._expression,
+      choice("as", "as%"),
+      field("type", $._type),
+    )),
 
     try_expression: $ => prec(PREC.postfix, seq($._expression, "?")),
 
@@ -927,6 +966,7 @@ module.exports = grammar({
       $.array_expression,
       $.parenthesized_expression,
       $.match_expression,
+      $.unsafe_expression,
     )),
 
     let_chain_condition: $ => choice(
@@ -1010,6 +1050,7 @@ module.exports = grammar({
 
     closure_expression: $ => choice(
       prec.right(PREC.closure, seq(
+        optional(field("captures", $.weak_captures)),
         field("parameters", $.closure_parameters),
         optional(seq("->", field("return_type", $._type))),
         field("body", $._expression),
@@ -1022,6 +1063,13 @@ module.exports = grammar({
       ),
     ),
 
+    // `[weak o] || ..` captures `o` weakly; in the body `o` is an `Option`.
+    weak_captures: $ => seq(
+      "[",
+      commaSep1($, seq("weak", $.identifier)),
+      "]",
+    ),
+
     closure_parameters: $ => choice(
       "||",
       seq("|", commaSep($, $.closure_parameter), "|"),
@@ -1032,6 +1080,7 @@ module.exports = grammar({
       field("pattern", choice(
         $.tuple_pattern,
         $.reference_pattern,
+        $.mut_pattern,
         "_",
         $._name,
       )),

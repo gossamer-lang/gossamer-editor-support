@@ -1,6 +1,13 @@
 ; This file mirrors tree-sitter-gossamer/queries/highlights.scm.
 ; It is placed here so neovim's runtimepath query loader can find it
 ; when the tree-sitter parser is registered as `gossamer`.
+; Neovim lets a later pattern override an earlier one on the same node, so
+; the catch-alls come first and the specific captures after them.
+
+; Catch-all names
+(identifier) @variable
+(type_identifier) @type
+(primitive_type) @type.builtin
 
 ; Comments
 (line_comment) @comment
@@ -20,17 +27,16 @@
 (interpolated_string_literal) @string
 (label) @label
 
+((type_identifier) @type.builtin
+  (#match? @type.builtin "^(Arc|BTreeMap|BTreeSet|Box|Deque|DynValue|Fn|I64Vec|Iterator|Map|MaxHeap|MinHeap|Mutex|Never|Option|Queue|Range|Rc|Receiver|Result|RwLock|Sender|Set|Stack|String|U8Vec|Unit|Vec|Weak)$"))
+
 ((identifier) @constant.builtin
   (#match? @constant.builtin "^(Some|None|Ok|Err)$"))
 ((type_identifier) @constant.builtin
   (#match? @constant.builtin "^(Some|None|Ok|Err)$"))
 
-(primitive_type) @type.builtin
-
-((type_identifier) @type.builtin
-  (#match? @type.builtin "^(Arc|BTreeMap|BTreeSet|Box|Deque|DynValue|Fn|I64Vec|Iterator|Map|MaxHeap|MinHeap|Mutex|Never|Option|Queue|Range|Rc|Receiver|Result|RwLock|Sender|Set|Stack|String|U8Vec|Unit|Vec|Weak)$"))
-
-(type_identifier) @type
+; A trait list or an enum's width written as a plain name: `enum Flag: u1 { .. }`
+(type_traits (identifier) @type)
 
 (function_item name: (identifier) @function)
 (call_expression function: (identifier) @function.call)
@@ -38,21 +44,23 @@
 (method_call_expression (identifier) @function.method)
 (macro_invocation macro: (identifier) @function.macro)
 
-(field_declaration name: (identifier) @field)
-(parameter pattern: (identifier) @parameter)
-(closure_parameter pattern: (identifier) @parameter)
+((identifier) @function.builtin
+  (#match? @function.builtin "^(assert|assert_eq|spawn|channel|println|print|eprintln|eprint|format|panic|matches|todo|unimplemented|unreachable|dbg|codegen)$"))
 
-(identifier) @variable
+(field_declaration name: (identifier) @variable.member)
+(field_expression (identifier) @variable.member .)
+(parameter pattern: (identifier) @variable.parameter)
+(closure_parameter pattern: (identifier) @variable.parameter)
 
 "|>" @operator
 
 ; Only tokens the grammar actually defines may appear here; an unknown
 ; token makes the whole query fail to load.
 [
-  "as" "async" "await" "comptime" "const" "crate" "enum"
+  "as" "as%" "async" "await" "comptime" "const" "crate" "enum"
   "extern" "fn" "impl" "let" "mod" "mut" "newtype" "package" "packed" "pub" "self"
   "Self" "static" "struct" "super" "trait" "type" "unsafe" "use"
-  "where" "yield"
+  "weak" "where" "yield"
 ] @keyword
 
 [
@@ -66,9 +74,9 @@
 (attribute_item) @attribute
 (attribute (identifier) @attribute)
 
-(named_argument name: (identifier) @parameter)
-(cohort_header name: (identifier) @parameter)
-(map_entry key: (identifier) @field)
+(named_argument name: (identifier) @variable.parameter)
+(cohort_header name: (identifier) @variable.parameter)
+(map_entry key: (identifier) @variable.member)
 (associated_type_binding name: (type_identifier) @type)
 
 (escape_sequence) @string.escape

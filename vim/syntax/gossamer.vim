@@ -14,7 +14,7 @@ syntax case match
 " into following lines.
 setlocal synmaxcol=0
 
-syntax keyword gossamerKeyword as async await const crate enum extern fn
+syntax keyword gossamerKeyword async await const crate enum extern fn
 syntax keyword gossamerKeyword impl let mod mut package pub self Self static
 syntax keyword gossamerKeyword struct super trait type unsafe use where yield
 syntax keyword gossamerControl if else match loop while for in break continue
@@ -29,6 +29,9 @@ syntax match gossamerControl "\<default\>\ze\s*=>"
 syntax match gossamerKeyword "\<comptime\>\ze\%(\s*{\|\s\+\h\)"
 syntax match gossamerKeyword "\<newtype\>\ze\s\+\h"
 syntax match gossamerKeyword "\<packed\>\ze\s\+enum\>"
+syntax match gossamerKeyword "\<weak\>\ze\s\+\h\w*\s*[,\]]"
+" `as%` is the wrapping cast; a keyword would claim the `as` alone.
+syntax match gossamerKeyword "\<as\>%\="
 
 syntax keyword gossamerType bool char str String Never Unit
 syntax keyword gossamerType i8 i16 i32 i64 i128 isize

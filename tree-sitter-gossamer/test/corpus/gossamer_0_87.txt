@@ -1,0 +1,419 @@
+================================================================================
+grouped use declarations
+================================================================================
+
+use {std::{env, fs}, std::encoding::json, util::add}
+use {
+    parse::Parser
+    std::strings as text
+    {tree, lex}
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (use_declaration
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier))
+  (use_declaration
+    (identifier)
+    (type_identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)))
+
+================================================================================
+wrapping casts
+================================================================================
+
+fn main() {
+    let a = 300 as% u8
+    let b = (x * 7) as% i32 + y as i64
+    println(f"{big as% i128}")
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (let_declaration
+        (identifier)
+        (cast_expression
+          (literal
+            (integer_literal))
+          (primitive_type)))
+      (let_declaration
+        (identifier)
+        (binary_expression
+          (cast_expression
+            (parenthesized_expression
+              (binary_expression
+                (identifier)
+                (literal
+                  (integer_literal))))
+            (primitive_type))
+          (cast_expression
+            (identifier)
+            (primitive_type))))
+      (call_expression
+        (identifier)
+        (interpolated_string_literal
+          (interpolation
+            (cast_expression
+              (identifier)
+              (primitive_type))))))))
+
+================================================================================
+field defaults
+================================================================================
+
+struct Config {
+    width: i64 = 800
+    tags: Vec<String> = #[]
+    name: String
+}
+
+struct Cell { x: i64, y: i64 = 0 }
+
+enum Event {
+    Click { x: i64, count: u32 = 1 }
+    Key(char)
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_item
+    (type_identifier)
+    (type_body
+      (field_declaration
+        (identifier)
+        (primitive_type)
+        (literal
+          (integer_literal)))
+      (field_declaration
+        (identifier)
+        (generic_type
+          (type_identifier)
+          (type_identifier))
+        (vec_literal))
+      (field_declaration
+        (identifier)
+        (type_identifier))))
+  (struct_item
+    (type_identifier)
+    (type_body
+      (field_declaration
+        (identifier)
+        (primitive_type))
+      (field_declaration
+        (identifier)
+        (primitive_type)
+        (literal
+          (integer_literal)))))
+  (enum_item
+    (type_identifier)
+    (enum_body
+      (enum_variant
+        (type_identifier)
+        (field_declaration
+          (identifier)
+          (primitive_type))
+        (field_declaration
+          (identifier)
+          (primitive_type)
+          (literal
+            (integer_literal))))
+      (enum_variant
+        (type_identifier)
+        (tuple_field_declaration
+          (primitive_type))))))
+
+================================================================================
+type bodies and listed traits
+================================================================================
+
+pub struct Sieve: Bench + Display {
+    limit: i64
+    found: i64 = 0
+
+    fn run(&mut self) { self.found += 1 }
+    pub fn fmt(&self) -> String { f"{self.limit}" }
+    const SIZE: i64 = 8
+    type Item = i64
+}
+
+struct Ring<const N: usize> { items: [i64; N]  fn len(&self) -> i64 { N as i64 } }
+
+struct Pair(i64, i64): Display {
+    fn fmt(&self) -> String { f"{self.0}" }
+}
+
+enum Shape: Area {
+    Circle(f64)
+    Rect { w: f64, h: f64 }
+
+    fn area(&self) -> f64 {
+        match self {
+            Shape::Circle(r) => r * r
+            Shape::Rect { w, h } => w * h
+        }
+    }
+}
+
+enum Level: u16 + Display { Low = 1, High = 200 }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_item
+    (type_identifier)
+    (type_traits
+      (type_identifier)
+      (type_identifier))
+    (type_body
+      (field_declaration
+        (identifier)
+        (primitive_type))
+      (field_declaration
+        (identifier)
+        (primitive_type)
+        (literal
+          (integer_literal)))
+      (function_item
+        (identifier)
+        (parameters)
+        (block
+          (assignment_expression
+            (field_expression
+              (identifier))
+            (literal
+              (integer_literal)))))
+      (function_item
+        (identifier)
+        (parameters)
+        (type_identifier)
+        (block
+          (interpolated_string_literal
+            (interpolation
+              (field_expression
+                (identifier))))))
+      (const_item
+        (identifier)
+        (primitive_type)
+        (literal
+          (integer_literal)))
+      (associated_type_item
+        (type_identifier)
+        (primitive_type))))
+  (struct_item
+    (type_identifier)
+    (type_parameters
+      (identifier)
+      (primitive_type))
+    (type_body
+      (field_declaration
+        (identifier)
+        (array_type
+          (primitive_type)
+          (type_identifier)))
+      (function_item
+        (identifier)
+        (parameters)
+        (primitive_type)
+        (block
+          (cast_expression
+            (type_identifier)
+            (primitive_type))))))
+  (struct_item
+    (type_identifier)
+    (tuple_field_declaration
+      (primitive_type))
+    (tuple_field_declaration
+      (primitive_type))
+    (type_traits
+      (type_identifier))
+    (type_body
+      (function_item
+        (identifier)
+        (parameters)
+        (type_identifier)
+        (block
+          (interpolated_string_literal
+            (interpolation
+              (field_expression)))))))
+  (enum_item
+    (type_identifier)
+    (type_traits
+      (type_identifier))
+    (enum_body
+      (enum_variant
+        (type_identifier)
+        (tuple_field_declaration
+          (primitive_type)))
+      (enum_variant
+        (type_identifier)
+        (field_declaration
+          (identifier)
+          (primitive_type))
+        (field_declaration
+          (identifier)
+          (primitive_type)))
+      (function_item
+        (identifier)
+        (parameters)
+        (primitive_type)
+        (block
+          (match_expression
+            (match_arm
+              (tuple_struct_pattern
+                (type_identifier)
+                (type_identifier)
+                (identifier))
+              (binary_expression
+                (identifier)
+                (identifier)))
+            (match_arm
+              (struct_pattern
+                (type_identifier)
+                (type_identifier)
+                (identifier)
+                (identifier))
+              (binary_expression
+                (identifier)
+                (identifier))))))))
+  (enum_item
+    (type_identifier)
+    (type_traits
+      (primitive_type)
+      (type_identifier))
+    (enum_body
+      (enum_variant
+        (type_identifier)
+        (literal
+          (integer_literal)))
+      (enum_variant
+        (type_identifier)
+        (literal
+          (integer_literal))))))
+
+================================================================================
+weak captures and mut closure parameters
+================================================================================
+
+fn main() {
+    o.callback = Some([weak o] || match o {
+        Some(o) => o.x
+        None => 0
+    })
+    let f = [weak a, weak b] |n| n + 1
+    ledger.update(|mut l| { l.debits += 1; l })
+    let weak = 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (assignment_expression
+        (field_expression
+          (identifier)
+          (identifier))
+        (call_expression
+          (type_identifier)
+          (closure_expression
+            (weak_captures
+              (identifier))
+            (closure_parameters)
+            (match_expression
+              (identifier)
+              (match_arm
+                (tuple_struct_pattern
+                  (type_identifier)
+                  (identifier))
+                (field_expression
+                  (identifier)
+                  (identifier)))
+              (match_arm
+                (type_identifier)
+                (literal
+                  (integer_literal)))))))
+      (let_declaration
+        (identifier)
+        (closure_expression
+          (weak_captures
+            (identifier)
+            (identifier))
+          (closure_parameters
+            (closure_parameter
+              (identifier)))
+          (binary_expression
+            (identifier)
+            (literal
+              (integer_literal)))))
+      (method_call_expression
+        (identifier)
+        (identifier)
+        (closure_expression
+          (closure_parameters
+            (closure_parameter
+              (mut_pattern
+                (identifier))))
+          (block
+            (assignment_expression
+              (field_expression
+                (identifier)
+                (identifier))
+              (literal
+                (integer_literal)))
+            (identifier))))
+      (let_declaration
+        (identifier)
+        (literal
+          (integer_literal))))))
+
+================================================================================
+unsafe block as a match scrutinee
+================================================================================
+
+fn main() {
+    match unsafe { ACTIVE } {
+        Some(v) => v
+        None => 0
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (match_expression
+        (unsafe_expression
+          (block
+            (type_identifier)))
+        (match_arm
+          (tuple_struct_pattern
+            (type_identifier)
+            (identifier))
+          (identifier))
+        (match_arm
+          (type_identifier)
+          (literal
+            (integer_literal)))))))

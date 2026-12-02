@@ -185,15 +185,17 @@ unsafe extern "C" {
 (source_file
   (struct_item
     (type_identifier)
-    (field_declaration
-      (identifier)
-      (primitive_type)))
+    (type_body
+      (field_declaration
+        (identifier)
+        (primitive_type))))
   (enum_item
     (type_identifier)
-    (enum_variant
-      (type_identifier))
-    (enum_variant
-      (type_identifier)))
+    (enum_body
+      (enum_variant
+        (type_identifier))
+      (enum_variant
+        (type_identifier))))
   (extern_item
     (string_literal)
     (block

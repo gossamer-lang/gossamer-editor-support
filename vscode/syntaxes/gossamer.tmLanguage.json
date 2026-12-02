@@ -214,6 +214,16 @@
           "match": "\\bnewtype\\b(?=\\s+[A-Za-z_])"
         },
         {
+          "comment": "`weak` is contextual: a keyword only in a closure's capture list, `[weak o] || ..`",
+          "name": "keyword.other.gossamer",
+          "match": "\\bweak\\b(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*[,\\]])"
+        },
+        {
+          "comment": "`as%` is the wrapping cast",
+          "name": "keyword.other.gossamer",
+          "match": "\\bas%"
+        },
+        {
           "comment": "`packed` is contextual: a keyword only before `enum`",
           "name": "keyword.other.gossamer",
           "match": "\\bpacked\\b(?=\\s+enum\\b)"

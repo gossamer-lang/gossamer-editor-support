@@ -13,13 +13,13 @@ npm install -g @vscode/vsce
 vsce package
 
 # Then install the produced .vsix
-code --install-extension gossamer-0.3.0.vsix
+code --install-extension gossamer-0.4.0.vsix
 ```
 
 Or symlink the directory into your extensions folder for live editing:
 
 ```bash
-ln -s "$PWD" ~/.vscode/extensions/gossamer-lang.gossamer-0.3.0
+ln -s "$PWD" ~/.vscode/extensions/gossamer-lang.gossamer-0.4.0
 ```
 
 Open any `.gos` file to confirm highlighting.

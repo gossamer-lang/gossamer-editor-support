@@ -17,15 +17,17 @@
 (interpolated_string_literal) @string
 (label) @label
 
+; A later pattern overrides an earlier one on the same node, so the
+; catch-alls come first.
+(identifier) @variable
+(primitive_type) @type
+(type_identifier) @type
+(type_traits (identifier) @type)
+
 ((identifier) @constant
   (#match? @constant "^(Some|None|Ok|Err)$"))
 ((type_identifier) @constant
   (#match? @constant "^(Some|None|Ok|Err)$"))
-
-(primitive_type) @type
-(type_identifier) @type
-
-(identifier) @variable
 
 (field_declaration name: (identifier) @property)
 (parameter pattern: (identifier) @variable.parameter)
@@ -63,10 +65,10 @@
 ; Only tokens the grammar actually defines may appear here; an unknown
 ; token makes the whole query fail to load.
 [
-  "as" "async" "await" "comptime" "const" "crate" "enum"
+  "as" "as%" "async" "await" "comptime" "const" "crate" "enum"
   "extern" "fn" "impl" "let" "mod" "mut" "newtype" "package" "packed" "pub" "self"
   "Self" "static" "struct" "super" "trait" "type" "unsafe" "use"
-  "where" "yield"
+  "weak" "where" "yield"
   "if" "else" "match" "loop" "while" "for" "in" "break"
   "continue" "return" "defer" "select" "default" "arena" "cohort"
 ] @keyword

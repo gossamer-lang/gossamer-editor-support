@@ -18,14 +18,16 @@ editor supports it) tree-sitter queries.
 | **Sublime Text**           | `sublime/`                 | `.sublime-syntax`     |
 | **Zed**                    | `zed/`                     | extension + grammar   |
 
-All integrations track the Gossamer 0.79.1 surface and cover at
+All integrations track the Gossamer 0.87.0 surface and cover at
 minimum:
 
 - `.gos` file detection
 - Comments (`//` and nesting `/* ... */`)
 - Keywords, with the block words (`arena`, `cohort`, `comptime`,
-  `defer`, `newtype`, `packed`, `select`) highlighted only where their
-  construct starts, since each is an ordinary name everywhere else
+  `defer`, `newtype`, `packed`, `select`) and the `weak` of a closure's
+  capture list (`[weak o] || ..`) highlighted only where their construct
+  starts, since each is an ordinary name everywhere else
+- The wrapping cast `as%` alongside `as`
 - The compiler-known calls (`println`, `format`, `matches`, ...) and
   prelude functions (`spawn`, `channel`, `assert`, ...)
 - Primitive types and common stdlib types

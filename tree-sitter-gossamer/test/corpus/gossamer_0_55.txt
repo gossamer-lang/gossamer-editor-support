@@ -116,20 +116,22 @@ enum Shape {
 (source_file
   (struct_item
     (type_identifier)
-    (field_declaration
-      (identifier)
-      (primitive_type))
-    (field_declaration
-      (identifier)
-      (primitive_type)))
+    (type_body
+      (field_declaration
+        (identifier)
+        (primitive_type))
+      (field_declaration
+        (identifier)
+        (primitive_type))))
   (enum_item
     (type_identifier)
-    (enum_variant
-      (type_identifier)
-      (tuple_field_declaration
-        (primitive_type)))
-    (enum_variant
-      (type_identifier))))
+    (enum_body
+      (enum_variant
+        (type_identifier)
+        (tuple_field_declaration
+          (primitive_type)))
+      (enum_variant
+        (type_identifier)))))
 
 ================================================================================
 tuple index access

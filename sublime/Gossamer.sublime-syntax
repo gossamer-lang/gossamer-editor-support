@@ -142,6 +142,12 @@ contexts:
       scope: keyword.other.gossamer
     - match: '\bpacked\b(?=\s+enum\b)'
       scope: keyword.other.gossamer
+    # `weak` names a weak capture in a closure's list: `[weak o] || ..`.
+    - match: '\bweak\b(?=\s+{{ident}}\s*[,\]])'
+      scope: keyword.other.gossamer
+    # `as%` is the wrapping cast.
+    - match: '\bas%'
+      scope: keyword.other.gossamer
     - match: '\b(if|else|match|loop|while|for|in|break|continue|return|yield)\b'
       scope: keyword.control.gossamer
     - match: '\b(as|async|await|const|crate|enum|extern|fn|impl|let|mod|mut|package|pub|self|Self|static|struct|super|trait|type|unsafe|use|where)\b'

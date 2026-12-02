@@ -80,6 +80,9 @@ A `{{' or `}}' writes a brace and opens no hole."
     ("\\_<\\(default\\)\\_>\\s-*=>" 1 font-lock-keyword-face)
     ("\\_<\\(newtype\\)\\_>\\s-+[[:alpha:]_]" 1 font-lock-keyword-face)
     ("\\_<\\(packed\\)\\_>\\s-+enum\\_>" 1 font-lock-keyword-face)
+    ("\\_<\\(weak\\)\\_>\\s-+[[:alpha:]_][[:alnum:]_]*\\s-*[],]" 1 font-lock-keyword-face)
+    ;; `as%' is the wrapping cast.
+    ("\\_<as%" . font-lock-keyword-face)
     (,(regexp-opt gossamer-keywords 'symbols) . font-lock-keyword-face)
     (,(regexp-opt gossamer-control 'symbols) . font-lock-keyword-face)
     (,(regexp-opt gossamer-types 'symbols) . font-lock-type-face)

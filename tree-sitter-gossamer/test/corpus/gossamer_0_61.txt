@@ -172,18 +172,22 @@ pub(package) fn helper() {}
 (source_file
   (enum_item
     (type_identifier)
-    (identifier)
-    (enum_variant
-      (type_identifier))
-    (enum_variant
-      (type_identifier)))
+    (type_traits
+      (identifier))
+    (enum_body
+      (enum_variant
+        (type_identifier))
+      (enum_variant
+        (type_identifier))))
   (enum_item
     (type_identifier)
-    (primitive_type)
-    (enum_variant
-      (type_identifier))
-    (enum_variant
-      (type_identifier)))
+    (type_traits
+      (primitive_type))
+    (enum_body
+      (enum_variant
+        (type_identifier))
+      (enum_variant
+        (type_identifier))))
   (type_item
     (type_identifier)
     (primitive_type))
@@ -217,12 +221,13 @@ fn main() {
 (source_file
   (struct_item
     (type_identifier)
-    (field_declaration
-      (identifier)
-      (type_identifier))
-    (field_declaration
-      (identifier)
-      (primitive_type)))
+    (type_body
+      (field_declaration
+        (identifier)
+        (type_identifier))
+      (field_declaration
+        (identifier)
+        (primitive_type))))
   (function_item
     (identifier)
     (parameters
@@ -419,7 +424,8 @@ struct A {}
       (identifier)
       (type_identifier)))
   (struct_item
-    (type_identifier)))
+    (type_identifier)
+    (type_body)))
 
 ================================================================================
 comments before newline-separated elements
